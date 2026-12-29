@@ -10319,11 +10319,12 @@ impl Model {
         self.layered_types().find(|(c, n, ..)| (*c == category || (slab(c) && slab(category))) && *n == name).map_or(&[], |(.., l)| l)
     }
 
-    /// `base`'s materials and images put in this model's library, over its own of the same name: what a scratch project a
-    /// family is previewed in holds, so the family looks as it would in `base`. Its own stay, since its starter families name
-    /// them: a project in another language has other names for them (#609).
+    /// `base`'s materials, the fill patterns they wear and its images put in this model's library, over its own of the same
+    /// name: what a scratch project a family is previewed in holds, so the family looks as it would in `base`. Its own stay,
+    /// since its starter families name them: a project in another language has other names for them (#609).
     pub fn preview_library(&mut self, base: &Model) {
         self.materials.extend(base.materials.iter().map(|(k, v)| (k.clone(), v.clone())));
+        self.fill_patterns.extend(base.fill_patterns.iter().map(|(k, v)| (k.clone(), v.clone())));
         self.images.extend(base.images.iter().map(|(k, v)| (k.clone(), v.clone())));
     }
 

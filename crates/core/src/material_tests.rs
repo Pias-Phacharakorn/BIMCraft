@@ -759,3 +759,21 @@ fn a_floor_of_its_own_composition_is_weighed_by_it_and_not_by_its_type() {
     run(&mut s, "floor_composition", json!({"id": floor, "phase": "New Construction", "layers": [tile, layer("Light", 100.0)]}));
     assert_eq!(said(&mut s), (json!(1000.0), json!([1000.0, 1000.0, "L1"])));
 }
+
+/// A family is drawn on its own, as its editor and its preview draw it, in a project whose materials wear patterns of the
+/// project's own: the scratch project holds those patterns beside the materials.
+#[test]
+fn a_family_alone_brings_the_projects_fill_patterns_with_its_materials() {
+    let mut s = Session::new();
+    run(&mut s, "fill_pattern", json!({"name": "Office tile", "target": "model", "lines": [{"angle": 0, "spacing": 300}]}));
+    run(&mut s, "material", json!({"name": "Wall tile", "color": [200, 200, 200], "surface": "Office tile"}));
+    run(
+        &mut s,
+        "family",
+        json!({"name": "Box", "category": "generic", "types": {"Small": {}},
+            "forms": [{"profile": [[0, 0], [500, 0], [500, 300], [0, 300]], "to": 400}]}),
+    );
+    let alone = crate::commands::family_alone(&s.model, "Box", "Small", 200.0).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(alone.model.fill_patterns.get("Office tile"), s.model.fill_patterns.get("Office tile"));
+    assert_eq!(alone.model.check(), Ok(()));
+}

@@ -595,6 +595,20 @@ This was measured before the mesh cap was removed. The several-million-triangle 
 matched Linux's (plan redrawn 7.6 ms, the scene built in 260 ms, a changing-camera frame 132 ms); the window was slow only because the
 driver's vsync held it to 32 frames a second or fewer, which the window now paces itself ([the desktop](areas/desktop.md), Frame pacing).
 
+### Zoomed in through a lens (2026-12-29)
+
+Each notch of the wheel picks what is under the cursor to zoom toward it, and a hover picks each frame. In perspective the pick's
+hierarchy left out a box beside the pixel but not one behind the eye, so zoomed into a building it went through every triangle there.
+`gpu::outside` now leaves out a box all of which is behind the eye. A project of 7.1 million placed triangles, `bimcraft --bench` at 1920 × 1080, release on Windows, RTX 5070 Laptop, the eye among the walls:
+
+| Median frame | Before | After |
+|---|---:|---:|
+| Wheel, zooming in | 454 ms | 32 ms |
+| Wheel, zooming out | 469 ms | 19 ms |
+| Pointer over the view | 480 to 533 ms | 6 to 36 ms |
+
+The after column was measured with a test run on the other cores.
+
 ### After an edit (2026-11-28)
 
 After an edit the 3D view's worker brings the scene up to date, then made the card's mesh and the pick hierarchy over every triangle on

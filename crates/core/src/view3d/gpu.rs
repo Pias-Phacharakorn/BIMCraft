@@ -1753,9 +1753,13 @@ impl Mesh {
 }
 
 /// Whether the pixel at `(x, y)` is further than `margin` outside a box's picture, which is inside the rectangle its corners
-/// make where all of it is in front of the eye.
+/// make where all of it is in front of the eye, and nothing where all of it is behind. A box part in front is never outside.
 pub(super) fn outside(project: &super::Projector, (lo, hi): (P3, P3), (x, y): (f64, f64), margin: f64) -> bool {
     let corners = (0..8).map(|k| [0, 1, 2].map(|a| if k >> a & 1 == 0 { lo[a] } else { hi[a] }));
+    // All of it behind the eye shows nowhere: zoomed into a big perspective view, that is most of the model.
+    if corners.clone().all(|p| project.ahead(p) < NEAR) {
+        return true;
+    }
     if !corners.clone().all(|p| project.ahead(p) >= NEAR) {
         return false;
     }
@@ -2144,6 +2148,28 @@ mod tests {
         picks_through(&s, cam);
         // The eye inside the house, 1.6 m up, through a wide lens: what is behind it is cut away alike.
         picks_through(&s, crate::view3d::inside(&s.model, cam));
+    }
+
+    /// What a line of sight is asked of is only what it may meet: zoomed into a big model, most of it is behind the eye, and a
+    /// pick that went through all of that took a frame half a second.
+    #[test]
+    fn a_pick_in_perspective_leaves_out_what_is_behind_the_eye() {
+        let s = sample();
+        let (scene, look) = (Scene::new(&s.model), Look::of_3d(&s.model));
+        let flat = scene.fit_in(AZIMUTH, ELEVATION, 640, 480, &look);
+        let cam = crate::view3d::inside(&s.model, scene.fit_from(Camera { lens: Some(crate::view3d::LENS), ..flat }, &look));
+        let (k, eye, toward) = (cam.projector(), cam.eye().unwrap(), mul(cam.axes().0, -1.0));
+        let at = (320.5, 240.5);
+        // A box a metre wide round the point `mm` in front of the eye, on the line of sight through the picture's middle.
+        let boxed = |mm: f64| {
+            let c = add(eye, mul(toward, mm));
+            (c.map(|v| v - 500.0), c.map(|v| v + 500.0))
+        };
+        assert!(!outside(&k, boxed(5000.0), at, 1e-6), "in front, and under the pixel");
+        assert!(!outside(&k, boxed(0.0), at, 1e-6), "round the eye, so part of it is in front");
+        assert!(outside(&k, boxed(-5000.0), at, 1e-6), "behind the eye: nothing of it shows");
+        let parallel = Camera { lens: None, ..cam };
+        assert!(!outside(&parallel.projector(), boxed(-5000.0), at, 1e-6), "a parallel view has no eye to be behind");
     }
 
     #[test]
